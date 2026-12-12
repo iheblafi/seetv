@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>see.tv: build plan</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da; --accent:#b5552b; --soft:#f4e4da; --ok:#2f7a4a; --warn:#9a6a00; --warnbg:#fbf1d9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1a1a18; --card:#242422; --ink:#ecebe6; --muted:#a09f99; --line:#3a3936; --accent:#e08a5e; --soft:#3a2a20; --ok:#6cc28c; --warn:#e3b54f; --warnbg:#3a3220; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; letter-spacing:-0.01em; }
+  .sub { color:var(--muted); margin:0 0 28px; }
+  h2 { font-size:1.15rem; margin:36px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+  h3 { font-size:1rem; margin:20px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:12px 0; }
+  .warn { background:var(--warnbg); border-color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:0.92rem; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:10px 0; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  code { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:0.88em; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:0.85rem; line-height:1.45; }
+  .phase { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 20px 14px; margin:14px 0; }
+  .phase h3 { margin-top:14px; }
+  .phase .goal { color:var(--muted); margin:0 0 8px; }
+  ul.steps { list-style:none; padding:0; margin:6px 0; }
+  ul.steps li { display:flex; gap:10px; align-items:flex-start; padding:4px 0; }
+  ul.steps input { margin-top:5px; accent-color:var(--accent); }
+  ul.steps li.done span { color:var(--muted); text-decoration:line-through; }
+  .done-when { font-size:0.9rem; border-left:3px solid var(--ok); padding:2px 10px; margin-top:8px; }
+  .progress { position:sticky; top:0; background:var(--bg); padding:8px 0; z-index:2; font-size:0.9rem; color:var(--muted); }
+  .bar { height:6px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:4px; }
+  .bar div { height:100%; background:var(--accent); width:0; transition:width .2s; }
+</style>
+</head>
+<body>
+<main>
+<h1>see.tv: build plan</h1>
+<p class="sub">A public website for your own informative, friendly, enjoyable videos, built yourself and served from this laptop. Written 2026-12-12 from three rounds of questions (answers in <code>answers-round1.txt</code>, <code>answers-round2.txt</code>, <code>answers.txt</code>). Tick steps as you go; ticks are saved in this browser.</p>
+
+<div class="progress">Progress: <span id="count">0</span><div class="bar"><div id="bar"></div></div></div>
+
+<h2>1. What we are building</h2>
+<table>
+  <tr><th>Decision</th><th>Choice</th></tr>
+  <tr><td>Kind</td><td>Video library watched on demand first; live streaming later</td></tr>
+  <tr><td>Audience</td><td>Public: a catalogue anyone can open, no viewer accounts</td></tr>
+  <tr><td>Approach</td><td>Your own app, as a learning project</td></tr>
+  <tr><td>Stack</td><td>Node.js 26 + Express, Node's built-in SQLite (<code>node:sqlite</code>, checked working here), plain HTML pages</td></tr>
+  <tr><td>Runs on</td><td>This laptop, plugged in, never sleeping</td></tr>
+  <tr><td>Public access</td><td>Tailscale Funnel (free), address like <code>https://seetv.&lt;your-tailnet&gt;.ts.net</code></td></tr>
+  <tr><td>Admin access</td><td>Only from this PC, or your own devices over private Tailscale; never through the public address</td></tr>
+  <tr><td>Video format</td><td>One 720p H.264 MP4 per video, made with ffmpeg; originals also kept on this PC</td></tr>
+  <tr><td>Thumbnails</td><td>Always uploaded by you</td></tr>
+  <tr><td>Version 1 features</td><td>Catalogue, watch page, admin upload page (title, description, thumbnail), categories, view counts</td></tr>
+  <tr><td>Languages</td><td>English and Arabic (right-to-left), visitor can switch</td></tr>
+  <tr><td>Code</td><td>Git + public GitHub repository from day one</td></tr>
+  <tr><td>Budget</td><td>Free only</td></tr>
+</table>
+
+<h2>2. The numbers</h2>
+<table>
+  <tr><th>Item</th><th>Value</th><th>What it means</th></tr>
+  <tr><td>Upload speed</td><td>over 20 Mbit/s</td><td>About 8 people watching 720p at the same time (720p ≈ 2.5 Mbit/s each)</td></tr>
+  <tr><td>Disk for videos</td><td>146 GB free on C:, keep 20 GB for Windows</td><td>About 125 GB usable</td></tr>
+  <tr><td>Per hour of video</td><td>original ≈ 2 to 7 GB + 720p ≈ 1 GB</td><td>Because originals stay on this PC: room for roughly <b>15 to 40 hours</b>, not hundreds. "Grow later" means: more disk, or moving originals off the PC</td></tr>
+  <tr><td>Conversion time</td><td>roughly 1 to 2 times the video's length</td><td>A 20-minute video is ready about 20 to 40 minutes after upload</td></tr>
+</table>
+
+<h2>3. How it fits together</h2>
+<pre>
+ Visitors (internet)                         You (this PC, or your phone on Tailscale)
+        │                                                  │
+        ▼                                                  ▼
+ Tailscale Funnel  ── https://seetv.&lt;tailnet&gt;.ts.net     tailscale serve (private only)
+        │                                                  │
+        ▼                                                  ▼
+ ┌─ PUBLIC server, 127.0.0.1:3000 ─────────┐   ┌─ ADMIN server, 127.0.0.1:3001 ───────┐
+ │ catalogue · watch page · categories     │   │ login · upload · edit · delete       │
+ │ video files (range requests) · counts   │   │ categories · disk space · job status │
+ └────────────────┬────────────────────────┘   └───────────────┬──────────────────────┘
+                  └──────────────┬──────────────────────────────┘
+                                 ▼
+          one Node.js process · SQLite file · conversion queue (ffmpeg, one job at a time)
+                                 ▼
+          C:\seetv-data\  originals\  videos-720p\  thumbnails\  seetv.db
+</pre>
+<p>The key safety choice: the admin pages live on a <b>separate port that the public tunnel never points at</b>. Even a bug in the login code cannot be reached from the internet. The data folder sits <b>outside the code folder</b>, so videos and the database can never end up in the public GitHub repository.</p>
+
+<h2>4. Step by step</h2>
+
+<div class="phase">
+<h3>Phase 0: Prepare the PC and the project</h3>
+<p class="goal">Goal: tools installed, laptop stays awake, empty project on GitHub.</p>
+<ul class="steps">
+  <li><input type="checkbox"><span>Power settings: when plugged in, never sleep, never hibernate; screen may turn off. Closing the lid: "do nothing".</span></li>
+  <li><input type="checkbox"><span>Windows Update: set active hours so restarts happen at night (the server restarts itself, see phase 5).</span></li>
+  <li><input type="checkbox"><span>Install ffmpeg: <code>winget install Gyan.FFmpeg</code>, then check <code>ffmpeg -version</code> in a new terminal.</span></li>
+  <li><input type="checkbox"><span>Install Tailscale: <code>winget install Tailscale.Tailscale</code>, sign in, name the machine <code>seetv</code>.</span></li>
+  <li><input type="checkbox"><span>Create the data folder <code>C:\seetv-data\</code> with <code>originals</code>, <code>videos-720p</code>, <code>thumbnails</code>.</span></li>
+  <li><input type="checkbox"><span><code>git init</code> in <code>C:\code\livestream</code>; add <code>.gitignore</code> (<code>node_modules</code>, <code>.env</code>, <code>*.db</code>, <code>answers*.txt</code>, <code>question.html</code>); <code>npm init</code>; install Express.</span></li>
+  <li><input type="checkbox"><span>Create the public GitHub repository and push. Settings (admin password hash, paths, ports) live only in <code>.env</code>, never committed.</span></li>
+</ul>
+<p class="done-when">Done when: <code>ffmpeg -version</code> works, Tailscale shows the machine online, the empty repo is on GitHub without any secret.</p>
+</div>
+
+<div class="phase">
+<h3>Phase 1: Watch a video on this PC</h3>
+<p class="goal">Goal: the smallest working site, local only.</p>
+<ul class="steps">
+  <li><input type="checkbox"><span>Database tables: <code>videos</code> (id, title, description, language, category, status, file names, duration, created), <code>categories</code>, <code>views</code>.</span></li>
+  <li><input type="checkbox"><span>Public server on <code>127.0.0.1:3000</code>: home page listing ready videos with thumbnails.</span></li>
+  <li><input type="checkbox"><span>Watch page with an HTML <code>&lt;video&gt;</code> player; serve MP4 files with range requests so viewers can skip ahead.</span></li>
+  <li><input type="checkbox"><span>Add one test video by hand (converted with ffmpeg on the command line) to prove playback.</span></li>
+</ul>
+<p class="done-when">Done when: the home page shows the test video and it plays and seeks in the browser on this PC.</p>
+</div>
+
+<div class="phase">
+<h3>Phase 2: Admin pages and uploads</h3>
+<p class="goal">Goal: you add videos from a page, never from the command line.</p>
+<ul class="steps">
+  <li><input type="checkbox"><span>Admin server on <code>127.0.0.1:3001</code>, separate from the public one.</span></li>
+  <li><input type="checkbox"><span>Login: one admin account, password stored as a scrypt hash (built into Node), session cookie, lockout after repeated failures.</span></li>
+  <li><input type="checkbox"><span>Upload page: video file + thumbnail image (both required) + title, description, language, category. Stream the upload straight to disk (videos are large).</span></li>
+  <li><input type="checkbox"><span>Conversion queue: one ffmpeg job at a time, low priority, so the site stays responsive. Status: uploaded → converting → ready, or failed with the error shown.</span></li>
+  <li><input type="checkbox"><span>Disk space shown on the admin page; uploads refused when less than 20 GB would remain.</span></li>
+  <li><input type="checkbox"><span>Edit and delete a video (deleting removes the original, the 720p file and the thumbnail).</span></li>
+  <li><input type="checkbox"><span>Admin from your phone: <code>tailscale serve</code> (private, not Funnel) pointing at port 3001.</span></li>
+</ul>
+<p class="done-when">Done when: you upload a phone video from the admin page and it appears on the home page once converted.</p>
+</div>
+
+<div class="phase">
+<h3>Phase 3: Categories and view counts</h3>
+<ul class="steps">
+  <li><input type="checkbox"><span>Categories: create/rename in admin; filter the catalogue by category.</span></li>
+  <li><input type="checkbox"><span>View counts: count a view once the video has played for a few seconds, at most once per browser per video per day (a small cookie, no accounts, no stored IP addresses).</span></li>
+  <li><input type="checkbox"><span>Counts shown in admin (and on the watch page if you want them public).</span></li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 4: English and Arabic</h3>
+<ul class="steps">
+  <li><input type="checkbox"><span>All page text in two files, <code>en.json</code> and <code>ar.json</code>; language switch saved in a cookie; default from the browser's language.</span></li>
+  <li><input type="checkbox"><span>Arabic pages use <code>dir="rtl"</code>; write CSS with logical properties (<code>margin-inline-start</code> etc.) so one stylesheet serves both directions.</span></li>
+  <li><input type="checkbox"><span>Each video's title and description are written once, in its own language (the language field from phase 1); the catalogue can filter by language.</span></li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 5: Go public</h3>
+<p class="goal">Goal: anyone with the address can watch; the site survives restarts.</p>
+<ul class="steps">
+  <li><input type="checkbox"><span>Start the server automatically at boot with Windows Task Scheduler ("at startup", restart on failure); log to a file.</span></li>
+  <li><input type="checkbox"><span>Security pass on the public server: security headers, no directory listings, only video/thumbnail files reachable, Node and packages up to date.</span></li>
+  <li><input type="checkbox"><span>Turn on Tailscale Funnel on port 443, pointing at <code>127.0.0.1:3000</code> only.</span></li>
+  <li><input type="checkbox"><span>Test from a phone on mobile data (Wi-Fi off): home page, play, seek, Arabic and English.</span></li>
+  <li><input type="checkbox"><span>Bandwidth test: play on 3 to 4 devices at once from outside; if it buffers, see the fallback below.</span></li>
+  <li><input type="checkbox"><span>Restart the PC and check the site comes back on its own.</span></li>
+</ul>
+<p class="done-when">Done when: a friend opens the link on their phone and watches a full video without buffering.</p>
+</div>
+
+<h2>5. Risks and what to do about them</h2>
+<div class="card warn">
+<p><b>Tailscale Funnel bandwidth.</b> Tailscale limits Funnel traffic and doesn't publish how much. If phase 5's test buffers: first try lower bitrate 720p; then 480p; then router port forwarding with a free DuckDNS address, if your provider gives you a public IP.</p>
+<p><b>Disk fills fast.</b> With originals kept, about 15 to 40 hours fit. The admin page refuses uploads before the disk is full. Cheapest future fixes: move originals to an external disk or free cloud storage; free up space from the cleanup scan.</p>
+<p><b>The name "see.tv".</b> It is used as the site's display name and machine name. It may belong to an existing website, so don't present it as a domain you own.</p>
+<p><b>Public GitHub.</b> Never commit <code>.env</code>, the database or videos. They live outside the repository by design.</p>
+<p><b>A home PC on the internet.</b> Only the public server is reachable, and it only reads. Keep Windows and Node updated.</p>
+<p><b>Laptop always on.</b> Keep it ventilated, and consider capping the battery charge if the maker's software allows it.</p>
+</div>
+
+<h2>6. Later (not version 1)</h2>
+<table>
+  <tr><th>Feature</th><th>Note</th></tr>
+  <tr><td>Live streaming</td><td>OBS sends to a free relay (e.g. MediaMTX) that turns the stream into HLS <b>without re-encoding</b>, the only way this CPU can do it; one quality only; a "Live" page in see.tv plays it.</td></tr>
+  <tr><td>Search</td><td>SQLite full-text search over titles and descriptions.</td></tr>
+  <tr><td>Comments, likes, viewer accounts</td><td>Needs spam protection and moderation.</td></tr>
+  <tr><td>More storage / SSD</td><td>When the budget allows: external disk for originals, SSD for Windows.</td></tr>
+  <tr><td>Backups</td><td>Copy <code>seetv.db</code> and thumbnails regularly; originals are the source of truth.</td></tr>
+</table>
+
+<h2>7. How we will work</h2>
+<p>After <code>git init</code>, I set up the project for the engineering skills (local issue tracker under <code>.scratch/</code>). Then: <code>/to-spec</code> turns this plan into a spec, <code>/to-tickets</code> splits it into tickets per phase, and each ticket is built with <code>/implement</code>, test-first with <code>/tdd</code>, and checked with <code>/code-review</code> before each commit.</p>
+</main>
+<script>
+  const KEY = "seetv-plan-ticks";
+  const boxes = [...document.querySelectorAll("ul.steps input")];
+  let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (_) {}
+  function update() {
+    const done = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => b.closest("li").classList.toggle("done", b.checked));
+    document.getElementById("count").textContent = done + " / " + boxes.length + " steps";
+    document.getElementById("bar").style.width = (100 * done / boxes.length) + "%";
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.map(b => b.checked))); } catch (_) {}
+  }
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; b.addEventListener("change", update); });
+  update();
+</script>
+</body>
+</html>
