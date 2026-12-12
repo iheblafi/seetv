@@ -3,12 +3,14 @@
   "version": "1.0.0",
   "description": "see.tv: a public video library served from a home PC",
   "scripts": {
-    "test": "node --test"
+    "start": "node src/server.js",
+    "test": "node --test",
+    "add-test-video": "node scripts/add-test-video.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "express": "^5.3.0"
   },

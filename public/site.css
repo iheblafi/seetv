@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fafaf7; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --accent: #e4572e; --line: #e6e4dd;
+  font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --fg: #f1f0ea; --muted: #a3a29b; --card: #1f1f1d; --line: #2e2d2a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.5; }
+a { color: inherit; }
+.site-header { padding-block: 14px; padding-inline: 20px; border-block-end: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 1.4rem; text-decoration: none; color: var(--accent); }
+main { max-width: 1100px; margin-inline: auto; padding: 20px; }
+.catalogue { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.card a { display: block; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--line); }
+.card .title { display: block; padding: 10px 12px; font-weight: 600; }
+.card a:hover, .card a:focus-visible { border-color: var(--accent); }
+.empty { color: var(--muted); }
+.watch video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+.watch h1 { font-size: 1.5rem; margin-block: 16px 6px; }
+.description { color: var(--muted); white-space: pre-line; }
