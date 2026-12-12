@@ -75,7 +75,7 @@ test('watch page shows the player, title and description of a ready video', asyn
   assert.equal(res.status, 200);
   assert.ok(html.includes('Clouds'));
   assert.ok(html.includes('Why clouds float'));
-  assert.match(html, new RegExp(`<video[^>]*src="/media/videos/${id}"`));
+  assert.match(html, new RegExp(`<video[^>]*src="/media/videos/${id}\\?`));
 });
 
 test('watch page is 404 for videos that are not ready, missing, or badly addressed', async () => {
@@ -163,4 +163,23 @@ test('pages carry basic security headers', async () => {
   assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(res.headers.get('x-powered-by'), null);
+});
+
+test('the public site has no admin pages', async () => {
+  const site = await startSite();
+  for (const path of ['/login', '/upload', '/videos/1/edit']) {
+    assert.equal((await site.get(path)).status, 404, path);
+  }
+  assert.equal((await site.get('/upload', { method: 'POST', body: 'x' })).status, 404);
+});
+
+test('media URLs change when the file behind them changes, so browsers never show a stale copy', async () => {
+  let id;
+  const site = await startSite(c => { id = c.addVideo({ title: 'V', status: 'ready', videoFile: '1-abc.mp4', thumbnailFile: 'th1.jpg' }); });
+
+  const watch = await (await site.get(`/watch/${id}`)).text();
+  const home = await (await site.get('/')).text();
+
+  assert.ok(watch.includes(`src="/media/videos/${id}?v=1-abc.mp4"`));
+  assert.ok(home.includes(`src="/media/thumbnails/${id}?v=th1.jpg"`));
 });

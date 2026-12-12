@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS videos (
   video_file       TEXT,
   thumbnail_file   TEXT,
   duration_seconds REAL,
+  error            TEXT,
   created_at       TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS views (
@@ -31,5 +32,12 @@ export function openDatabase(path) {
   db.exec('PRAGMA foreign_keys = ON;');
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Adds columns introduced after a database was first created. */
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(videos)').all().map(c => c.name);
+  if (!columns.includes('error')) db.exec('ALTER TABLE videos ADD COLUMN error TEXT;');
 }

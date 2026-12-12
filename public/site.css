@@ -21,3 +21,16 @@ main { max-width: 1100px; margin-inline: auto; padding: 20px; }
 .watch video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
 .watch h1 { font-size: 1.5rem; margin-block: 16px 6px; }
 .description { color: var(--muted); white-space: pre-line; }
+
+/* Admin pages */
+.stack { display: grid; gap: 14px; max-width: 560px; }
+.stack label { display: grid; gap: 4px; font-weight: 600; }
+input, textarea, select, button { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
+button, .button { cursor: pointer; background: var(--accent); color: #fff; border: 0; font-weight: 600; text-decoration: none; display: inline-block; padding: 8px 14px; border-radius: 8px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.danger { margin-block-start: 28px; }
+.danger button { background: #b42318; }
+.error { color: #b42318; }
+.disk { color: var(--muted); }
+.admin-list { width: 100%; border-collapse: collapse; margin-block: 12px 20px; }
+.admin-list th, .admin-list td { text-align: start; padding: 8px; border-block-end: 1px solid var(--line); vertical-align: top; }

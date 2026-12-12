@@ -10,18 +10,21 @@ export function loadConfig() {
   const dataDir = process.env.DATA_DIR || 'C:\\seetv-data';
   return {
     publicPort: port('PUBLIC_PORT', 3000),
+    adminPort: port('ADMIN_PORT', 3001),
+    adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
+    // Extra host names the admin site answers to, e.g. its private Tailscale name (comma-separated).
+    adminHostnames: ['127.0.0.1', 'localhost', ...(process.env.ADMIN_HOSTNAMES || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)],
     dataDir,
     databaseFile: join(dataDir, 'seetv.db'),
-    originalsDir: join(dataDir, 'originals'),
     ...mediaDirs(dataDir),
     staticDir: join(repoRoot, 'public'),
     ffmpegDir: process.env.FFMPEG_DIR || '',
   };
 }
 
-/** Where converted videos and thumbnails live inside the data folder. */
+/** Where originals, converted videos and thumbnails live inside the data folder. */
 export function mediaDirs(dataDir) {
-  return { videosDir: join(dataDir, 'videos-720p'), thumbnailsDir: join(dataDir, 'thumbnails') };
+  return { originalsDir: join(dataDir, 'originals'), videosDir: join(dataDir, 'videos-720p'), thumbnailsDir: join(dataDir, 'thumbnails') };
 }
 
 function port(name, fallback) {

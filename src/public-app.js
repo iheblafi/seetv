@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { mediaDirs } from './config.js';
 import { escapeHtml, page } from './html.js';
 
-const SECURITY_HEADERS = {
+export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -22,7 +22,7 @@ export function createPublicApp({ catalogue, dataDir, staticDir = join(import.me
     const cards = videos.map(v => `
   <li class="card">
     <a href="/watch/${v.id}">
-      <img src="/media/thumbnails/${v.id}" alt="" loading="lazy">
+      <img src="/media/thumbnails/${v.id}?v=${encodeURIComponent(v.thumbnailFile ?? '')}" alt="" loading="lazy">
       <span class="title">${escapeHtml(v.title)}</span>
     </a>
   </li>`).join('');
@@ -37,7 +37,7 @@ export function createPublicApp({ catalogue, dataDir, staticDir = join(import.me
     if (!video) return next();
     const body = `
 <article class="watch">
-  <video controls preload="metadata" src="/media/videos/${video.id}" poster="/media/thumbnails/${video.id}"></video>
+  <video controls preload="metadata" src="/media/videos/${video.id}?v=${encodeURIComponent(video.videoFile)}" poster="/media/thumbnails/${video.id}?v=${encodeURIComponent(video.thumbnailFile ?? '')}"></video>
   <h1>${escapeHtml(video.title)}</h1>
   <p class="description">${escapeHtml(video.description)}</p>
 </article>`;
