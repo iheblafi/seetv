@@ -95,3 +95,25 @@ test('a database error during one job does not stop the queue', async () => {
 
   assert.equal(catalogue.find(b).status, 'ready');
 });
+
+test('reports the progress of the running conversion and forgets it when done', async () => {
+  let report;
+  let finish;
+  const { catalogue, queue } = setup((video, onProgress) => {
+    report = onProgress;
+    return new Promise(resolve => { finish = () => resolve({ videoFile: 'p.mp4', durationSeconds: 100 }); });
+  });
+  const id = upload(catalogue, 'p');
+
+  queue.enqueue(id);
+  await new Promise(r => setImmediate(r));
+  assert.equal(queue.progressOf(id), 0);
+  report(0.42);
+  assert.equal(queue.progressOf(id), 0.42);
+  report(1.7);
+  assert.equal(queue.progressOf(id), 1, 'never above 100%');
+
+  finish();
+  await queue.idle();
+  assert.equal(queue.progressOf(id), null);
+});

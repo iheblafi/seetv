@@ -39,3 +39,17 @@ test('a file that is not a video fails with ffmpeg\'s reason and leaves no outpu
   await assert.rejects(convert({ id: 8, originalFile: 'notes.mov' }), /Invalid data|moov atom|could not find/i);
   assert.deepEqual(readdirSync(videosDir).filter(f => f.startsWith('8-')), []);
 });
+
+test('reports progress while converting, rising to the end', async () => {
+  execFileSync(bin('ffmpeg'), ['-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=4',
+    '-c:v', 'libx264', '-preset', 'ultrafast', join(originalsDir, 'progress.mov')]);
+  const seen = [];
+
+  await convert({ id: 9, originalFile: 'progress.mov' }, fraction => seen.push(fraction));
+
+  assert.ok(seen.length >= 1, 'at least one progress report');
+  assert.deepEqual([...seen].sort((a, b) => a - b), seen, 'never goes backwards');
+  assert.ok(seen.every(f => f >= 0 && f <= 1));
+  assert.ok(seen.at(-1) > 0.9, `ends near 100%, got ${seen.at(-1)}`);
+});

@@ -34,3 +34,4 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .disk { color: var(--muted); }
 .admin-list { width: 100%; border-collapse: collapse; margin-block: 12px 20px; }
 .admin-list th, .admin-list td { text-align: start; padding: 8px; border-block-end: 1px solid var(--line); vertical-align: top; }
+progress { inline-size: 160px; vertical-align: middle; accent-color: var(--accent); }

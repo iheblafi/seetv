@@ -84,10 +84,11 @@ export function createAdminApp({
     const rows = catalogue.listAll().map(v => `
   <tr>
     <td>${escapeHtml(v.title)}</td>
-    <td>${escapeHtml(v.status)}${v.error ? `<br><small class="error">${escapeHtml(v.error)}</small>` : ''}</td>
+    <td>${statusCell(v, queue, now())}</td>
     <td><a href="/videos/${v.id}/edit">Edit</a></td>
   </tr>`).join('');
-    res.type('html').send(page({ title: 'Admin', body: `
+    const busy = catalogue.listAll().some(v => v.status === VideoStatus.uploaded || v.status === VideoStatus.converting);
+    res.type('html').send(page({ title: 'Admin', refreshSeconds: busy ? 5 : 0, body: `
 <h1>Videos</h1>
 <p class="disk">${formatBytes(free)} free on the video disk${free < KEEP_FREE_BYTES ? ' — uploads are paused until more space is free' : ''}. ${queue.length ? `${queue.length} conversion(s) in progress.` : ''}</p>
 <p><a class="button" href="/upload">Upload a video</a></p>
@@ -165,6 +166,26 @@ export function createAdminApp({
   });
 
   return app;
+}
+
+/** Status text for the admin list; a converting video gets a progress bar and time left. */
+function statusCell(video, queue, nowMs) {
+  if (video.status === VideoStatus.failed) {
+    return `failed${video.error ? `<br><small class="error">${escapeHtml(video.error)}</small>` : ''}`;
+  }
+  if (video.status === VideoStatus.uploaded) return 'waiting to convert';
+  if (video.status !== VideoStatus.converting) return escapeHtml(video.status);
+  const fraction = queue.progressOf(video.id);
+  if (fraction === null) return 'converting…';
+  const percent = Math.floor(fraction * 100);
+  const started = queue.startedAt(video.id);
+  let left = '';
+  if (started && fraction >= 0.02 && fraction < 1) {
+    const elapsed = nowMs - started;
+    const minutes = Math.ceil((elapsed / fraction - elapsed) / 60000);
+    left = ` · about ${minutes} min left`;
+  }
+  return `converting <progress value="${Number(fraction.toFixed(3))}" max="1"></progress> ${percent}%${left}`;
 }
 
 /** Validates the title, description and language sent by the upload and edit forms. */

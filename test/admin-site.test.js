@@ -20,7 +20,7 @@ function tempDataDir() {
 }
 
 /** Starts the admin site with stand-ins for the clock, disk and conversion queue. */
-async function startAdmin({ freeBytes = 500e9, seed = () => {} } = {}) {
+async function startAdmin({ freeBytes = 500e9, seed = () => {}, progress = {} } = {}) {
   const catalogue = createCatalogue(openDatabase(':memory:'));
   seed(catalogue);
   const clock = { now: Date.parse('2026-12-12T10:00:00Z') };
@@ -28,7 +28,7 @@ async function startAdmin({ freeBytes = 500e9, seed = () => {} } = {}) {
   const dataDir = tempDataDir();
   const app = createAdminApp({
     catalogue, dataDir, passwordHash,
-    queue: { enqueue: id => queued.push(id), get length() { return queued.length; } },
+    queue: { enqueue: id => queued.push(id), get length() { return queued.length; }, progressOf: id => progress[id] ?? null, startedAt: () => null },
     freeDiskBytes: async () => freeBytes,
     now: () => clock.now,
   });
@@ -39,6 +39,7 @@ async function startAdmin({ freeBytes = 500e9, seed = () => {} } = {}) {
   let cookie = '';
   const site = {
     origin, catalogue, clock, queued, dataDir,
+    setProgress: (videoId, fraction) => { progress[videoId] = fraction; },
     get: path => fetch(origin + path, { headers: { cookie }, redirect: 'manual' }),
     post: (path, body, headers = {}) => fetch(origin + path, {
       method: 'POST', body, redirect: 'manual',
@@ -259,4 +260,26 @@ test('a malformed cookie does not break the pages', async () => {
   const site = await startAdmin();
   const res = await fetch(site.origin + '/', { headers: { cookie: 'seetv_admin=%E0%A4%A' }, redirect: 'manual' });
   assert.equal(res.status, 303);
+});
+
+test('a converting video shows a progress bar, and the list refreshes itself while work is going on', async () => {
+  let id;
+  const site = await startAdmin({
+    seed: c => { id = c.addVideo({ title: 'Long trip', status: 'converting', originalFile: 'l.mov', thumbnailFile: 'l.jpg' }); },
+    progress: {},
+  });
+  await site.login();
+  // progress is looked up per id; set it now that the id is known
+  const html = await (async () => { site.setProgress?.(id, 0.374); return (await site.get('/')).text(); })();
+
+  assert.match(html, /<progress[^>]*value="0\.374"[^>]*max="1"/);
+  assert.ok(html.includes('37%'));
+  assert.match(html, /<meta http-equiv="refresh" content="\d+">/);
+});
+
+test('the list does not refresh itself when nothing is converting', async () => {
+  const site = await startAdmin({ seed: c => c.addVideo({ title: 'Done', status: 'ready', videoFile: 'd.mp4', thumbnailFile: 'd.jpg' }) });
+  await site.login();
+
+  assert.doesNotMatch(await (await site.get('/')).text(), /http-equiv="refresh"/);
 });
